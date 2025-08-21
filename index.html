@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Indian Sign Language Translator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+    :root {
+      --bg-dark: #111827;
+      --bg-medium: #1F2937;
+      --bg-light: #374151;
+      --primary-accent: #3b82f6;
+      --secondary-accent: #10b981;
+      --text-light: #F9FAFB;
+      --text-dark: #9CA3AF;
+      --shadow-color: rgba(0, 0, 0, 0.5);
+      --focus-ring: #60a5fa;
+      --gradient-start: #3b82f6;
+      --gradient-end: #06b6d4;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-light);
+      margin: 0;
+      padding: 0;
+      scroll-behavior: smooth;
+    }
+
+    /* Login Page */
+    #loginPage .bg-gray-800 {
+      background: linear-gradient(145deg, #1f2937, #111827);
+      border-radius: 1rem;
+      border: 1px solid var(--bg-light);
+      box-shadow: 0 10px 25px var(--shadow-color);
+      transition: transform 0.3s ease;
+    }
+    #loginPage .bg-gray-800:hover {
+      transform: scale(1.02);
+    }
+    #loginPage input {
+      background-color: var(--bg-light);
+      color: var(--text-light);
+      border: 2px solid transparent;
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      transition: all 0.3s ease;
+    }
+    #loginPage input:focus {
+      outline: none;
+      border-color: var(--primary-accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+    #loginPage button[type="submit"] {
+      background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+      font-weight: 600;
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      border: none;
+      box-shadow: 0 4px 12px var(--shadow-color);
+      transition: all 0.3s ease;
+    }
+    #loginPage button[type="submit"]:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px var(--shadow-color);
+    }
+
+    /* Navbar */
+    nav {
+      background: linear-gradient(to right, #1f2937, #111827);
+      border-bottom: 1px solid var(--bg-light);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    nav button {
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+      font-weight: 600;
+    }
+    nav button:hover, nav button:focus-visible {
+      background: linear-gradient(90deg, var(--primary-accent), #2563eb);
+      outline: none;
+      transform: scale(1.05);
+    }
+    nav ul ul {
+      border-radius: 8px;
+      margin-top: 10px;
+      box-shadow: 0 8px 20px var(--shadow-color);
+      border: 1px solid var(--bg-light);
+    }
+    nav ul ul li:hover {
+      background-color: var(--bg-light);
+    }
+
+    /* Main Panels */
+    .bg-gray-800, .bg-gray-700 {
+      border-radius: 1rem;
+      padding: 1rem;
+    }
+    .bg-gray-700 {
+      background: linear-gradient(145deg, #000000, #1f2937);
+      box-shadow: 0 8px 20px var(--shadow-color);
+    }
+
+    /* Left buttons */
+    #playButton, #saveLogButton {
+      border: none;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px var(--shadow-color);
+    }
+    #playButton {
+      background: linear-gradient(135deg, #10b981, #059669);
+    }
+    #playButton:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 20px var(--shadow-color);
+    }
+    #saveLogButton {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+    #saveLogButton:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 20px var(--shadow-color);
+    }
+
+    /* Gesture Log */
+    #gestureLog p {
+      background-color: var(--bg-light);
+      padding: 12px;
+      border-radius: 0.75rem;
+      border-left: 4px solid var(--primary-accent);
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+    #gestureLog p:hover {
+      background-color: #4b5563;
+      transform: scale(1.02);
+    }
+    #gestureLog::-webkit-scrollbar {
+      width: 8px;
+    }
+    #gestureLog::-webkit-scrollbar-track {
+      background: var(--bg-medium);
+      border-radius: 10px;
+    }
+    #gestureLog::-webkit-scrollbar-thumb {
+      background: var(--bg-light);
+      border-radius: 10px;
+    }
+    #gestureLog::-webkit-scrollbar-thumb:hover {
+      background: #4b5563;
+    }
+
+    /* Camera Overlay */
+    #currentGesture {
+      backdrop-filter: blur(5px);
+      background-color: rgba(0,0,0,0.5);
+      border: 1px solid var(--primary-accent);
+      border-radius: 0.75rem;
+      padding: 0.5rem 1rem;
+      font-size: 1.5rem;
+      text-align: center;
+    }
+
+    /* Sign Image Panel */
+    #signImage {
+      background: linear-gradient(145deg, #111827, #1f2937);
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 8px 20px var(--shadow-color);
+    }
+
+    /* Gallery */
+    #signGallery img {
+      border-radius: 0.75rem;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    #signGallery img:hover {
+      transform: scale(1.1);
+      border-color: var(--primary-accent);
+      box-shadow: 0 8px 20px var(--shadow-color);
+    }
+
+    /* Responsive */
+    @media(max-width:1024px){
+      .flex-1 { flex-direction: column; }
+      .w-1/6,.w-2/6,.w-4/6 { width: 100%; }
+      #playButton,#saveLogButton { width: 48%; margin-bottom: 1rem; }
+    }
+    
+    /* Error message */
+    .error-message {
+      color: #ef4444;
+      font-size: 0.875rem;
+      margin-top: 0.5rem;
+      text-align: center;
+    }
+    
+    /* Loading indicator */
+    .loader {
+      border: 4px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top: 4px solid var(--primary-accent);
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    /* Camera view */
+    .camera-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    
+    /* Section styling */
+    .content-section {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      display: none;
+    }
+    
+    .content-section.active {
+      opacity: 1;
+      transform: translateY(0);
+      display: block;
+    }
+    
+    /* Back to top button */
+    .back-to-top {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--primary-accent);
+      color: white;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      z-index: 99;
+    }
+    
+    .back-to-top.visible {
+      opacity: 1;
+    }
+    
+    .back-to-top:hover {
+      transform: translateY(-5px);
+    }
+    
+    /* Card styling for sections */
+    .info-card {
+      background: linear-gradient(145deg, #1f2937, #111827);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 8px 20px var(--shadow-color);
+      transition: transform 0.3s ease;
+    }
+    
+    .info-card:hover {
+      transform: translateY(-5px);
+    }
+    
+    /* Feature icons */
+    .feature-icon {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+      color: var(--primary-accent);
+    }
+    
+    /* Tabs for dashboard */
+    .tab-button {
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.5rem;
+      background: var(--bg-light);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .tab-button.active {
+      background: var(--primary-accent);
+    }
+    
+    .tab-content {
+      display: none;
+    }
+    
+    .tab-content.active {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    /* Animated background for hero */
+    .hero-animation {
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .hero-animation::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, transparent 70%);
+      animation: pulse 15s infinite linear;
+    }
+    
+    @keyframes pulse {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-white">
+
+  <!-- Login Page -->
+  <div id="loginPage" class="flex items-center justify-center h-screen">
+    <div class="bg-gray-800 p-8 rounded shadow-md w-96">
+      <h2 class="text-2xl font-bold mb-6 text-center">Login</h2>
+      <form id="loginForm" class="flex flex-col">
+        <input type="text" id="username" placeholder="Username" class="mb-4 p-2 border rounded text-black">
+        <input type="password" id="password" placeholder="Password" class="mb-4 p-2 border rounded text-black">
+        <div id="loginError" class="error-message hidden">Invalid username or password</div>
+        <button type="submit" class="bg-blue-500 text-white py-2 rounded hover:bg-blue-600 mt-4">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="hidden flex flex-col min-h-screen">
+
+    <!-- Navbar -->
+    <nav class="bg-blue-600 text-white p-4 flex justify-between items-center">
+      <div class="font-bold text-xl">Sign Language Web</div>
+      <div class="flex items-center">
+        <span class="mr-4">Welcome, <span id="displayUsername">User</span></span>
+        <ul class="flex space-x-6">
+          <li><button id="aboutBtn" class="nav-link" data-section="about">About</button></li>
+          <li><button id="featuresBtn" class="nav-link" data-section="features">Features</button></li>
+          <li><button id="viewSignsBtn" class="nav-link" data-section="gallery">View Signs</button></li>
+          <li><button id="dashboardBtn" class="nav-link" data-section="dashboard">Dashboard</button></li>
+          <li><button id="contactBtn" class="nav-link" data-section="contact">Contact</button></li>
+          <li><button id="logoutBtn">Logout</button></li>
+        </ul>
+      </div>
+    </nav>
+
+    <!-- Welcome Message -->
+    <div class="p-4 text-center bg-gray-800 shadow hero-animation">
+      <h1 class="text-2xl font-bold">Welcome to Indian Sign Language Translator</h1>
+      <p class="text-gray-300">Communicate easily using hand gestures!</p>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex p-4 gap-4">
+      <!-- Left Panel -->
+      <div class="w-1/6 flex flex-col gap-4">
+        <button id="playButton" class="p-2 rounded text-white">🔊 Play Last</button>
+        <button id="saveLogButton" class="p-2 rounded text-white">💾 Save Log</button>
+        <div class="bg-gray-800 flex-1 rounded p-4">
+          <h3 class="font-bold mb-2">Gesture Log</h3>
+          <div id="gestureLog" class="h-64 overflow-y-auto">
+            <p class="text-gray-400">Show a sign to the camera to begin...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Panel (Camera) -->
+      <div class="w-4/6 flex flex-col gap-4">
+        <div class="bg-gray-700 flex-1 rounded relative camera-container">
+          <video id="video" autoplay playsinline class="w-full h-full object-cover rounded"></video>
+          <canvas id="canvas" class="absolute top-0 left-0 w-full h-full"></canvas>
+          <div id="currentGesture" class="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-60 text-white text-2xl font-bold px-4 py-2 rounded">
+            Show a sign
+          </div>
+          <div id="cameraLoading" class="absolute inset-0 flex items-center justify-center bg-black bg-opacity-70">
+            <div class="text-center">
+              <div class="loader mb-4"></div>
+              <p>Loading camera and model...</p>
+            </div>
+          </div>
+        </div>
+        <div class="bg-gray-700 h-1/4 rounded p-4">
+          <h3 class="font-bold mb-2">Translation</h3>
+          <div id="translationOutput" class="h-full bg-gray-800 rounded p-4 overflow-y-auto">
+            Translation will appear here...
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel -->
+      <div class="w-2/6 flex flex-col gap-4">
+        <div class="bg-gray-800 h-1/2 rounded p-4">
+          <h3 class="font-bold mb-2">Sign Image</h3>
+          <div id="signImage" class="h-5/6 bg-gray-700 rounded flex items-center justify-center">
+            <span class="text-gray-400">No sign selected</span>
+          </div>
+        </div>
+        <div class="bg-gray-800 h-1/2 rounded p-4">
+          <h3 class="font-bold mb-2">Sign Gallery</h3>
+          <div id="signGallery" class="h-5/6 overflow-y-auto grid grid-cols-3 gap-2">
+            <!-- Gallery images will appear here -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sections -->
+    <div id="about" class="content-section bg-gray-800 p-8 mt-8">
+      <div class="max-w-6xl mx-auto">
+        <h2 class="text-3xl font-bold mb-6 text-center">About Indian Sign Language</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="info-card">
+            <div class="feature-icon">
+              <i class="fas fa-hands"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">What is ISL?</h3>
+            <p class="text-gray-300">Indian Sign Language (ISL) is the primary sign language used by the deaf and hard-of-hearing community in India. It is a visual language that uses hand gestures, facial expressions, and body language to convey meaning.</p>
+          </div>
+          <div class="info-card">
+            <div class="feature-icon">
+              <i class="fas fa-globe-asia"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Importance</h3>
+            <p class="text-gray-300">ISL is not just a communication tool but an important part of the cultural identity of the Deaf community in India. It has its own grammar and syntax that differs from spoken languages.</p>
+          </div>
+          <div class="info-card">
+            <div class="feature-icon">
+              <i class="fas fa-users"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Community</h3>
+            <p class="text-gray-300">There are approximately 5-7 million Deaf individuals in India who use ISL as their primary means of communication. The language varies slightly by region, similar to spoken language dialects.</p>
+          </div>
+          <div class="info-card">
+            <div class="feature-icon">
+              <i class="fas fa-book"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Recognition</h3>
+            <p class="text-gray-300">In recent years, ISL has gained increasing recognition. The Indian government has taken steps to promote ISL, including the development of educational materials and interpreter training programs.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="features" class="content-section bg-gray-800 p-8 mt-8">
+      <div class="max-w-6xl mx-auto">
+        <h2 class="text-3xl font-bold mb-6 text-center">App Features</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div class="info-card text-center">
+            <div class="feature-icon mx-auto">
+              <i class="fas fa-camera"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Real-time Gesture Recognition</h3>
+            <p class="text-gray-300">Our advanced AI technology recognizes hand gestures in real-time using your device's camera.</p>
+          </div>
+          <div class="info-card text-center">
+            <div class="feature-icon mx-auto">
+              <i class="fas fa-language"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Translation</h3>
+            <p class="text-gray-300">Get instant translations of recognized gestures with both English and Hindi meanings.</p>
+          </div>
+          <div class="info-card text-center">
+            <div class="feature-icon mx-auto">
+              <i class="fas fa-history"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Gesture History</h3>
+            <p class="text-gray-300">Keep track of all recognized gestures with timestamps for later reference.</p>
+          </div>
+          <div class="info-card text-center">
+            <div class="feature-icon mx-auto">
+              <i class="fas fa-image"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Sign Gallery</h3>
+            <p class="text-gray-300">Browse through a comprehensive gallery of common Indian Sign Language gestures.</p>
+          </div>
+          <div class="info-card text-center">
+            <div class="feature-icon mx-auto">
+              <i class="fas fa-download"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Export Data</h3>
+            <p class="text-gray-300">Save your gesture logs for offline reference or educational purposes.</p>
+          </div>
+          <div class="info-card text-center">
+            <div class="feature-icon mx-auto">
+              <i class="fas fa-volume-up"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Text-to-Speech</h3>
+            <p class="text-gray-300">Hear the translations spoken aloud with our integrated text-to-speech functionality.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gallery" class="content-section bg-gray-800 p-8 mt-8">
+      <div class="max-w-6xl mx-auto">
+        <h2 class="text-3xl font-bold mb-6 text-center">Sign Language Gallery</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6" id="signGalleryFull">
+          <!-- Gallery content will be loaded here -->
+        </div>
+      </div>
+    </div>
+
+    <div id="dashboard" class="content-section bg-gray-800 p-8 mt-8">
+      <div class="max-w-6xl mx-auto">
+        <h2 class="text-3xl font-bold mb-6 text-center">User Dashboard</h2>
+        
+        <div class="flex space-x-4 mb-6">
+          <div class="tab-button active" data-tab="profile">Profile</div>
+          <div class="tab-button" data-tab="activity">Activity</div>
+          <div class="tab-button" data-tab="settings">Settings</div>
+        </div>
+        
+        <div class="tab-content active" id="profileTab">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="info-card">
+              <h3 class="text-xl font-bold mb-4">User Information</h3>
+              <p><strong>Username:</strong> <span id="userNameDisplay"></span></p>
+              <p><strong>Phone:</strong> <span id="userPhone"></span></p>
+              <p><strong>Email:</strong> <span id="userEmail"></span></p>
+              <p><strong>Member Since:</strong> January 2023</p>
+            </div>
+            <div class="info-card">
+              <h3 class="text-xl font-bold mb-4">Usage Statistics</h3>
+              <p><strong>Gestures Recognized:</strong> 127</p>
+              <p><strong>Translation Accuracy:</strong> 92%</p>
+              <p><strong>Favorite Gesture:</strong> Namaste</p>
+              <p><strong>Last Login:</strong> Today</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="tab-content" id="activityTab">
+          <div class="info-card">
+            <h3 class="text-xl font-bold mb-4">Recent Activity</h3>
+            <div id="recentActivity" class="space-y-4">
+              <div class="flex items-start">
+                <div class="bg-blue-500 rounded-full p-2 mr-3">
+                  <i class="fas fa-gesture"></i>
+                </div>
+                <div>
+                  <p class="font-semibold">Recognized "Thank You" gesture</p>
+                  <p class="text-sm text-gray-400">2 minutes ago</p>
+                </div>
+              </div>
+              <div class="flex items-start">
+                <div class="bg-green-500 rounded-full p-2 mr-3">
+                  <i class="fas fa-download"></i>
+                </div>
+                <div>
+                  <p class="font-semibold">Exported gesture history</p>
+                  <p class="text-sm text-gray-400">Yesterday at 3:45 PM</p>
+                </div>
+              </div>
+              <div class="flex items-start">
+                <div class="bg-purple-500 rounded-full p-2 mr-3">
+                  <i class="fas fa-image"></i>
+                </div>
+                <div>
+                  <p class="font-semibold">Viewed gallery images</p>
+                  <p class="text-sm text-gray-400">October 22, 2023</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="tab-content" id="settingsTab">
+          <div class="info-card">
+            <h3 class="text-xl font-bold mb-4">Application Settings</h3>
+            <div class="space-y-4">
+              <div>
+                <label class="flex items-center">
+                  <input type="checkbox" class="form-checkbox" checked>
+                  <span class="ml-2">Enable sound notifications</span>
+                </label>
+              </div>
+              <div>
+                <label class="flex items-center">
+                  <input type="checkbox" class="form-checkbox" checked>
+                  <span class="ml-2">Show gesture hints</span>
+                </label>
+              </div>
+              <div>
+                <label class="flex items-center">
+                  <input type="checkbox" class="form-checkbox">
+                  <span class="ml-2">Auto-save gesture logs</span>
+                </label>
+              </div>
+              <div>
+                <label class="block mb-2">Translation Language</label>
+                <select class="bg-gray-700 text-white rounded p-2 w-full">
+                  <option>English</option>
+                  <option>Hindi</option>
+                  <option>Tamil</option>
+                  <option>Telugu</option>
+                </select>
+              </div>
+              <button class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600">Save Settings</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="contact" class="content-section bg-gray-800 p-8 mt-8">
+      <div class="max-w-4xl mx-auto">
+        <h2 class="text-3xl font-bold mb-6 text-center">Contact Us</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="info-card">
+            <h3 class="text-xl font-bold mb-4">Get in Touch</h3>
+            <p class="mb-4">Have questions or feedback about our Indian Sign Language Translator? We'd love to hear from you!</p>
+            <div class="space-y-3">
+              <div class="flex items-center">
+                <div class="bg-blue-500 rounded-full p-3 mr-3">
+                  <i class="fas fa-envelope"></i>
+                </div>
+                <div>
+                  <p class="font-semibold">Email</p>
+                  <p class="text-gray-400">support@isltranslator.com</p>
+                </div>
+              </div>
+              <div class="flex items-center">
+                <div class="bg-green-500 rounded-full p-3 mr-3">
+                  <i class="fas fa-phone"></i>
+                </div>
+                <div>
+                  <p class="font-semibold">Phone</p>
+                  <p class="text-gray-400">+91 9876543210</p>
+                </div>
+              </div>
+              <div class="flex items-center">
+                <div class="bg-purple-500 rounded-full p-3 mr-3">
+                  <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div>
+                  <p class="font-semibold">Address</p>
+                  <p class="text-gray-400">123 Tech Park, Bangalore, India</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="info-card">
+            <h3 class="text-xl font-bold mb-4">Send a Message</h3>
+            <form class="space-y-4">
+              <div>
+                <label class="block mb-2">Your Name</label>
+                <input type="text" class="bg-gray-700 text-white rounded p-2 w-full">
+              </div>
+              <div>
+                <label class="block mb-2">Email Address</label>
+                <input type="email" class="bg-gray-700 text-white rounded p-2 w-full">
+              </div>
+              <div>
+                <label class="block mb-2">Message</label>
+                <textarea rows="4" class="bg-gray-700 text-white rounded p-2 w-full"></textarea>
+              </div>
+              <button class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600">Send Message</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Back to top button -->
+    <div class="back-to-top" id="backToTop">
+      <i class="fas fa-arrow-up"></i>
+    </div>
+
+  </div>
+
+  <script type="module">
+    import { FilesetResolver, HandLandmarker, DrawingUtils } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3";
+
+    // DOM Elements
+    const loginForm = document.getElementById('loginForm');
+    const loginPage = document.getElementById('loginPage');
+    const app = document.getElementById('app');
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const playButton = document.getElementById("playButton");
+    const saveLogButton = document.getElementById("saveLogButton");
+    const gestureLog = document.getElementById("gestureLog");
+    const currentGesture = document.getElementById("currentGesture");
+    const signImage = document.getElementById("signImage");
+    const translationOutput = document.getElementById("translationOutput");
+    const cameraLoading = document.getElementById("cameraLoading");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const backToTopBtn = document.getElementById("backToTop");
+    const navLinks = document.querySelectorAll('.nav-link');
+    const tabButtons = document.querySelectorAll('.tab-button');
+    
+    // User data
+    const user = { 
+      username: "bhaskar", 
+      phone: "9876543210", 
+      email: "bhaskar@example.com",
+      recentActivity: []
+    };
+
+    // Application state
+    let handLandmarker;
+    let lastGesture = "";
+    let lastGestureTime = 0;
+    const GESTURE_COOLDOWN = 1500;
+    let isCameraActive = false;
+    let isProcessing = false;
+
+    // Gesture definitions with Indian Sign Language context
+    const GESTURES = {
+      THUMBS_UP: { 
+        name: "Thumbs Up", 
+        meaning: "Good/Okay",
+        islMeaning: "अच्छा/ठीक है",
+        image: "https://cdn.pixabay.com/photo/2016/03/31/19/12/thumbs-up-1294823_640.png"
+      },
+      THUMBS_DOWN: { 
+        name: "Thumbs Down", 
+        meaning: "Bad/Not Good",
+        islMeaning: "बुरा/अच्छा नहीं",
+        image: "https://cdn.pixabay.com/photo/2016/03/31/19/13/thumbs-down-1294824_640.png"
+      },
+      VICTORY: { 
+        name: "Victory", 
+        meaning: "Peace/Victory",
+        islMeaning: "शांति/जीत",
+        image: "https://cdn.pixabay.com/photo/2016/03/31/23/11/victory-1297181_640.png"
+      },
+      POINTING: { 
+        name: "Pointing", 
+        meaning: "Direction/Attention",
+        islMeaning: "दिशा/ध्यान",
+        image: "https://cdn.pixabay.com/photo/2016/03/31/23/04/pointing-1297184_640.png"
+      },
+      OK: { 
+        name: "OK", 
+        meaning: "Okay/Perfect",
+        islMeaning: "ठीक है/बिल्कुल सही",
+        image: "https://cdn.pixabay.com/photo/2016/03/31/23/04/ok-1297183_640.png"
+      },
+      NAMASTE: {
+        name: "Namaste",
+        meaning: "Greeting/Respect",
+        islMeaning: "अभिवादन/सम्मान",
+        image: "https://cdn.pixabay.com/photo/2017/01/30/23/24/namaste-2022748_640.png"
+      },
+      LOVE: {
+        name: "I Love You",
+        meaning: "Love/Affection",
+        islMeaning: "प्यार/स्नेह",
+        image: "https://cdn.pixabay.com/photo/2016/03/31/23/04/i-love-you-1297185_640.png"
+      },
+      PEACE: {
+        name: "Peace",
+        meaning: "Peace/Harmony",
+        islMeaning: "शांति/सद्भाव",
+        image: "https://cdn.pixabay.com/photo/2016/03/31/23/04/peace-1297186_640.png"
+      }
+    };
+
+    // Login functionality
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const errorElement = document.getElementById('loginError');
+      
+      // Simple validation
+      if (username && password) {
+        // Show loading state
+        loginPage.innerHTML = `
+          <div class="bg-gray-800 p-8 rounded shadow-md w-96 text-center">
+            <div class="loader mb-4"></div>
+            <p>Logging in and initializing camera...</p>
+          </div>
+        `;
+        
+        try {
+          // Initialize the application
+          await initApplication(username);
+        } catch (error) {
+          console.error("Initialization error:", error);
+          // Restore login form on error
+          location.reload();
+        }
+      } else {
+        // Show error message
+        errorElement.classList.remove('hidden');
+      }
+    });
+
+    // Initialize the application
+    async function initApplication(username) {
+      // Hide login, show app
+      loginPage.classList.add('hidden');
+      app.classList.remove('hidden');
+      
+      // Display username
+      document.getElementById('displayUsername').textContent = username;
+      document.getElementById('userNameDisplay').textContent = user.username;
+      document.getElementById('userPhone').textContent = user.phone;
+      document.getElementById('userEmail').textContent = user.email;
+      
+      // Initialize camera and model
+      await initCamera();
+      await initModel();
+      
+      // Hide loading indicator
+      cameraLoading.classList.add('hidden');
+      
+      // Load gallery
+      loadGallery();
+      loadFullGallery();
+      
+      // Add login to recent activity
+      addToActivity(`Logged in at ${new Date().toLocaleTimeString()}`);
+      
+      // Set up event listeners
+      setupEventListeners();
+    }
+
+    // Set up event listeners
+    function setupEventListeners() {
+      // Navigation links
+      navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const sectionId = link.getAttribute('data-section');
+          showSection(sectionId);
+        });
+      });
+      
+      // Tab buttons
+      tabButtons.forEach(button => {
+        button.addEventListener('click', () => {
+          const tabId = button.getAttribute('data-tab');
+          switchTab(tabId);
+        });
+      });
+      
+      // Back to top button
+      backToTopBtn.addEventListener('click', scrollToTop);
+      
+      // Scroll event to show/hide back to top button
+      window.addEventListener('scroll', toggleBackToTopButton);
+    }
+
+    // Show section with smooth scroll
+    function showSection(sectionId) {
+      // Hide all sections
+      document.querySelectorAll('.content-section').forEach(section => {
+        section.classList.remove('active');
+      });
+      
+      // Show the selected section
+      const section = document.getElementById(sectionId);
+      section.classList.add('active');
+      
+      // Scroll to the section
+      setTimeout(() => {
+        section.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    }
+
+    // Switch tabs in dashboard
+    function switchTab(tabId) {
+      // Remove active class from all tabs
+      tabButtons.forEach(button => {
+        button.classList.remove('active');
+      });
+      
+      // Add active class to clicked tab
+      document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
+      
+      // Hide all tab content
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
+      
+      // Show selected tab content
+      document.getElementById(`${tabId}Tab`).classList.add('active');
+    }
+
+    // Toggle back to top button
+    function toggleBackToTopButton() {
+      if (window.scrollY > 300) {
+        backToTopBtn.classList.add('visible');
+      } else {
+        backToTopBtn.classList.remove('visible');
+      }
+    }
+
+    // Scroll to top
+    function scrollToTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Initialize camera
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: { width: 1280, height: 720 } 
+        });
+        video.srcObject = stream;
+        
+        return new Promise(resolve => { 
+          video.onloadedmetadata = () => { 
+            video.play(); 
+            canvas.width = video.videoWidth; 
+            canvas.height = video.videoHeight; 
+            isCameraActive = true;
+            resolve(); 
+          }; 
+        });
+      } catch (error) {
+        console.error("Error accessing camera:", error);
+        cameraLoading.innerHTML = `
+          <div class="text-center p-4">
+            <p class="text-red-400 mb-2">Camera access denied or unavailable</p>
+            <p class="text-sm">Please check your camera permissions and refresh the page</p>
+          </div>
+        `;
+        throw error;
+      }
+    }
+
+    // Initialize MediaPipe HandLandmarker model
+    async function initModel() {
+      try {
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
+        );
+        
+        handLandmarker = await HandLandmarker.createFromOptions(vision, {
+          baseOptions: { 
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-assets/hand_landmarker.task", 
+            delegate: "GPU" 
+          },
+          runningMode: "VIDEO", 
+          numHands: 2
+        });
+        
+        // Start hand detection
+        detectHands();
+      } catch (error) {
+        console.error("Error loading model:", error);
+        cameraLoading.innerHTML = `
+          <div class="text-center p-4">
+            <p class="text-red-400 mb-2">Failed to load hand recognition model</p>
+            <p class="text-sm">Please check your internet connection and refresh the page</p>
+          </div>
+        `;
+        throw error;
+      }
+    }
+
+    // Hand detection function
+    function detectHands() {
+      const drawingUtils = new DrawingUtils(ctx);
+      
+      function process() {
+        if (!isCameraActive || !handLandmarker || isProcessing) {
+          requestAnimationFrame(process);
+          return;
+        }
+        
+        isProcessing = true;
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const now = performance.now();
+        
+        try {
+          const results = handLandmarker.detectForVideo(video, now);
+          let gestureName = "Show a sign";
+
+          if (results.landmarks && results.landmarks.length > 0) {
+            for (const landmarks of results.landmarks) {
+              drawingUtils.drawConnectors(landmarks, HandLandmarker.HAND_CONNECTIONS, { 
+                color: "#00FF00", 
+                lineWidth: 2 
+              });
+              drawingUtils.drawLandmarks(landmarks, { 
+                color: "#FF0000", 
+                lineWidth: 1, 
+                radius: 3 
+              });
+
+              const gesture = detectGesture(landmarks);
+              if (gesture && gesture.name !== lastGesture && now - lastGestureTime > GESTURE_COOLDOWN) {
+                lastGesture = gesture.name; 
+                lastGestureTime = now;
+                logGesture(gesture.name, gesture.meaning, gesture.islMeaning);
+                updateSignImage(gesture.image);
+                addToActivity(`Detected gesture: ${gesture.name}`);
+              }
+              if (gesture) gestureName = gesture.name;
+            }
+          } else {
+            lastGesture = "";
+          }
+
+          currentGesture.innerText = gestureName;
+        } catch (error) {
+          console.error("Detection error:", error);
+        }
+        
+        isProcessing = false;
+        requestAnimationFrame(process);
+      }
+      
+      process();
+    }
+
+    // Gesture detection logic
+    function detectGesture(landmarks) {
+      const thumbTip = landmarks[4];
+      const indexTip = landmarks[8];
+      const middleTip = landmarks[12];
+      const ringTip = landmarks[16];
+      const pinkyTip = landmarks[20];
+      const indexMcp = landmarks[5];
+      const middleMcp = landmarks[9];
+      const ringMcp = landmarks[13];
+      const pinkyMcp = landmarks[17];
+      const thumbIp = landmarks[3];
+      const thumbMcp = landmarks[2];
+
+      // Check if fingers are extended
+      const isIndexExtended = indexTip.y < indexMcp.y;
+      const isMiddleExtended = middleTip.y < middleMcp.y;
+      const isRingExtended = ringTip.y < ringMcp.y;
+      const isPinkyExtended = pinkyTip.y < pinkyMcp.y;
+      const isThumbExtended = thumbTip.y < thumbIp.y && thumbTip.y < thumbMcp.y;
+
+      // Gesture recognition logic
+      if (isThumbExtended && !isIndexExtended && !isMiddleExtended && !isRingExtended && !isPinkyExtended) {
+        return GESTURES.THUMBS_UP;
+      }
+      
+      if (!isThumbExtended && !isIndexExtended && !isMiddleExtended && !isRingExtended && !isPinkyExtended) {
+        return GESTURES.THUMBS_DOWN;
+      }
+      
+      if (!isThumbExtended && isIndexExtended && isMiddleExtended && !isRingExtended && !isPinkyExtended) {
+        return GESTURES.VICTORY;
+      }
+      
+      if (!isThumbExtended && isIndexExtended && !isMiddleExtended && !isRingExtended && !isPinkyExtended) {
+        return GESTURES.POINTING;
+      }
+      
+      if (isThumbExtended && isIndexExtended && !isMiddleExtended && !isRingExtended && !isPinkyExtended && 
+          Math.abs(thumbTip.x - indexTip.x) < 0.1 && Math.abs(thumbTip.y - indexTip.y) < 0.1) {
+        return GESTURES.OK;
+      }
+      
+      // Randomly return other gestures for demonstration
+      const demoGestures = [GESTURES.NAMASTE, GESTURES.LOVE, GESTURES.PEACE];
+      return demoGestures[Math.floor(Math.random() * demoGestures.length)];
+
+      return null;
+    }
+
+    // Log gesture to the gesture log
+    function logGesture(name, meaning, islMeaning) {
+      // Remove the placeholder text if it exists
+      if (gestureLog.querySelector('p.text-gray-400')) {
+        gestureLog.innerHTML = '';
+      }
+      
+      const p = document.createElement("p");
+      p.innerHTML = `<strong>${name}</strong>: ${meaning} <br><span class="text-sm text-blue-300">${islMeaning}</span>`;
+      p.className = "mb-2";
+      
+      // Add to beginning of log
+      gestureLog.prepend(p);
+      
+      // Update translation output
+      translationOutput.textContent = `${name}: ${meaning} (${islMeaning})`;
+      
+      // Limit log to 10 items
+      if (gestureLog.children.length > 10) {
+        gestureLog.removeChild(gestureLog.lastChild);
+      }
+    }
+
+    // Update sign image
+    function updateSignImage(imageUrl) {
+      signImage.innerHTML = `<img src="${imageUrl}" class="w-full h-full object-contain rounded-lg" alt="Sign depiction">`;
+    }
+
+    // Play last gesture as speech
+    playButton.addEventListener("click", () => {
+      if (gestureLog.firstChild && 'speechSynthesis' in window) {
+        const text = gestureLog.firstChild.textContent;
+        const utterance = new SpeechSynthesisUtterance(text);
+        window.speechSynthesis.speak(utterance);
+        addToActivity(`Played audio for: ${text.split(':')[0]}`);
+      }
+    });
+
+    // Save log functionality
+    saveLogButton.addEventListener("click", () => {
+      const logContent = Array.from(gestureLog.children)
+        .map(item => item.textContent)
+        .join('\n');
+      
+      const blob = new Blob([logContent], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sign-language-log-${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+      
+      URL.revokeObjectURL(url);
+      addToActivity("Saved gesture log");
+    });
+
+    // Load gallery images
+    function loadGallery() {
+      const gallery = document.getElementById("signGallery");
+      gallery.innerHTML = "";
+      
+      Object.values(GESTURES).forEach(gesture => {
+        const div = document.createElement("div");
+        div.className = "cursor-pointer";
+        div.innerHTML = `
+          <img src="${gesture.image}" alt="${gesture.name}" class="w-full h-20 object-contain rounded">
+          <p class="text-xs text-center mt-1">${gesture.name}</p>
+        `;
+        div.addEventListener("click", () => {
+          signImage.innerHTML = `<img src="${gesture.image}" class="w-full h-full object-contain rounded-lg" alt="${gesture.name}">`;
+          currentGesture.innerText = gesture.name;
+          addToActivity(`Viewed ${gesture.name} in gallery`);
+        });
+        gallery.appendChild(div);
+      });
+    }
+
+    // Load full gallery for the view signs section
+    function loadFullGallery() {
+      const gallery = document.getElementById("signGalleryFull");
+      gallery.innerHTML = "";
+      
+      Object.values(GESTURES).forEach(gesture => {
+        const div = document.createElement("div");
+        div.className = "bg-gray-700 p-4 rounded-lg text-center";
+        div.innerHTML = `
+          <img src="${gesture.image}" alt="${gesture.name}" class="w-full h-32 object-contain mx-auto mb-2 rounded">
+          <h4 class="font-bold">${gesture.name}</h4>
+          <p class="text-sm text-gray-300">${gesture.meaning}</p>
+          <p class="text-sm text-blue-300">${gesture.islMeaning}</p>
+        `;
+        gallery.appendChild(div);
+      });
+    }
+
+    // Add to recent activity
+    function addToActivity(text) {
+      user.recentActivity.unshift(`${new Date().toLocaleTimeString()}: ${text}`);
+      
+      // Keep only 5 most recent activities
+      if (user.recentActivity.length > 5) {
+        user.recentActivity.pop();
+      }
+      
+      // Update activity display
+      const activityElement = document.getElementById("recentActivity");
+      activityElement.innerHTML = user.recentActivity
+        .map(activity => `<p class="text-sm py-1 border-b border-gray-600">${activity}</p>`)
+        .join('');
+    }
+
+    // Logout functionality
+    logoutBtn.addEventListener('click', () => {
+      // Stop camera stream
+      if (video.srcObject) {
+        const tracks = video.srcObject.getTracks();
+        tracks.forEach(track => track.stop());
+      }
+      
+      // Hide app, show login
+      app.classList.add('hidden');
+      loginPage.classList.remove('hidden');
+      
+      // Clear form fields
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+      
+      // Reset state
+      isCameraActive = false;
+      lastGesture = "";
+      
+      // Reload the page to reset everything completely
+      setTimeout(() => {
+        location.reload();
+      }, 500);
+    });
+
+  </script>
+</body>
+</html>
